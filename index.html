@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do Factor Models Survive a Pandemic? Evidence from Six U.S. Industries</title>
+<meta name="description" content="Do CAPM, Fama–French 3-factor and 5-factor loadings survive the 2020–2024 shock? A rolling-regression and structural-break study of six U.S. industries by the Six Sectors, One Shock team.">
+<meta property="og:title" content="Do Factor Models Survive a Pandemic? Evidence from Six U.S. Industries">
+<meta property="og:description" content="Structural-break tests, rolling regressions and out-of-sample comparisons for six U.S. industries, 2010–2024.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/js/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17 L8 12 L12 15 L22 5" fill="none" stroke="#1b365d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 15 L22 21" fill="none" stroke="#b22222" stroke-width="2.2" stroke-linecap="round"/></svg>Six Sectors, One Shock</a>
+    <nav aria-label="Site">
+      <a href="#results">Results</a>
+      <a href="#reproduce">Reproduce</a>
+      <a href="https://github.com/SKavan18/six-factors-one-shock">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero" id="top">
+  <div class="hero-in">
+    <div>
+      <h1>Do Factor Models Survive a Pandemic? Evidence from Six U.S. Industries</h1>
+      <p class="sub">Do the workhorse asset-pricing models keep their shape when markets are shocked? We test CAPM, FF3 and FF5 on six U.S. industries across 2015–2024.</p>
+      <div class="byline">
+        <b>Santiago Rosario, Saba Akhavansadr, Kavan Shah</b><br>
+        Six Sectors, One Shock team · Regression Analysis (16:960:563), Project 10: Data Analysis Challenge · Rutgers University
+      </div>
+      <div class="pills">
+        <a class="pill primary" href="#results">Jump to results</a>
+        <a class="pill" href="https://github.com/SKavan18/six-factors-one-shock">Code &amp; data</a>
+      </div>
+    </div>
+    <aside class="scorecard" aria-label="Headline result">
+      <h2>Did factor loadings break after January 2020?</h2>
+      <p>FF5 slopes-only Wald test, pooled 2015–2024, Newey–West HAC (3 lags), Holm-adjusted across six industries.</p>
+      <table><thead><tr><th>Industry</th><th class="num">Wald χ²(5)</th><th class="num">Holm p</th><th>Verdict</th></tr></thead><tbody><tr><td><span class="sw" style="background:#2563c9"></span>BusEq</td><td class="num">15.2</td><td class="num">0.0379</td><td><span class="badge brk">Break</span></td></tr><tr><td><span class="sw" style="background:#e0a100"></span>Shops</td><td class="num">3.7</td><td class="num">0.5994</td><td><span class="badge ok">Stable</span></td></tr><tr><td><span class="sw" style="background:#2a9d5c"></span>NoDur</td><td class="num">28.4</td><td class="num">0.0002</td><td><span class="badge brk">Break</span></td></tr><tr><td><span class="sw" style="background:#8e44ad"></span>Hlth</td><td class="num">27.4</td><td class="num">0.0002</td><td><span class="badge brk">Break</span></td></tr><tr><td><span class="sw" style="background:#c0392b"></span>Enrgy</td><td class="num">7.2</td><td class="num">0.4065</td><td><span class="badge ok">Stable</span></td></tr><tr><td><span class="sw" style="background:#0a9fb0"></span>Money</td><td class="num">12.7</td><td class="num">0.0807</td><td><span class="badge mid">Borderline</span></td></tr></tbody></table>
+    </aside>
+  </div>
+</div>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <h2>On this page</h2>
+  <ol>
+    <li><a href="#summary">Summary</a></li>
+    <li><a href="#problem">1. Problem and motivation</a></li>
+    <li><a href="#data">2. Data and design</a></li>
+    <li><a href="#methods">3. Methodology</a></li>
+    <li class="sub"><a href="#models">Three models</a></li>
+    <li class="sub"><a href="#tests">Break tests and diagnostics</a></li>
+    <li class="sub"><a href="#ai">How we used AI</a></li>
+    <li><a href="#results">4. Results</a></li>
+    <li class="sub"><a href="#r-stages">Three regimes</a></li>
+    <li class="sub"><a href="#r-rolling">Rolling loadings</a></li>
+    <li class="sub"><a href="#r-breaks">Structural breaks</a></li>
+    <li class="sub"><a href="#r-vif">Multicollinearity</a></li>
+    <li class="sub"><a href="#r-oos">Out-of-sample fit</a></li>
+    <li class="sub"><a href="#r-alpha">Alpha</a></li>
+    <li class="sub"><a href="#r-washout">Washout inside 2020–24</a></li>
+    <li><a href="#discussion">5. Discussion</a></li>
+    <li class="sub"><a href="#limits">Limitations</a></li>
+    <li class="sub"><a href="#future">Future work</a></li>
+    <li><a href="#reproduce">6. Reproduce this</a></li>
+    <li><a href="#refs">References</a></li>
+    <li><a href="#appendix">Appendix tables</a></li>
+  </ol>
+</nav>
+
+<article>
+<div class="col">
+
+<section id="summary">
+  <h2 class="sec">Summary</h2>
+  <p>Asset-pricing regressions are used everywhere: to estimate a company's cost of equity, to judge whether a fund manager added value, and to size up how much market risk a portfolio carries. They are usually calibrated on long, calm stretches of data. We asked what happens when the economy changes character within a few years: a liquidity crash (2020), a stimulus boom (2020–21), an inflation and rate-hiking shock (2022), and an AI-led rally (2023–24).</p>
+  <div class="callout">
+    <span class="t">What we found</span>
+    <ul class="takeaways">
+      <li><strong>Richer models broke more often.</strong> After Holm correction, CAPM showed no slope break in any of six industries, FF3 broke in two, and FF5 broke in three (BusEq, NoDur, Hlth).</li>
+      <li><strong>Fit did not collapse.</strong> In-sample R² for FF5 stayed between 0.67 and 0.94 in 2020–24. Loadings moved, but the factors still explained most return variation in most sectors.</li>
+      <li><strong>Simple beat adaptive in half the sectors.</strong> Static FF3 had the lowest held-out error in BusEq, Shops and Enrgy; a rolling 60-month FF5 won in NoDur, Hlth and Money.</li>
+      <li><strong>Pricing errors stayed small.</strong> Only NoDur had a significant 2020–24 alpha after multiplicity control (−0.62% per month).</li>
+      <li><strong>Pooling hides structure.</strong> Splitting 2020–24 into 2020–21 and 2022–24 shows sign flips (for example NoDur's value loading) that the pooled estimate averages away.</li>
+    </ul>
+  </div>
+  <p>Everything here was produced by one reproducible Python script, and every number can be traced to a CSV in the repository's <a href="outputs/">outputs</a> folder.</p>
+</section>
+
+<section id="problem">
+  <h2 class="sec">1. Problem and motivation</h2>
+  <p>The Capital Asset Pricing Model (CAPM), and the Fama–French three- and five-factor extensions, are the standard language of empirical finance<sup class="cite"><a href="#ref-10">[10]</a><a href="#ref-1">[1]</a><a href="#ref-3">[3]</a></sup>. Each says that an asset's excess return is a linear function of a few risk-factor returns, with an <em>exposure</em> (a regression slope, or "beta") for each factor. The exposures are treated as stable features of the asset, which is why the same numbers can be used for years in valuation and performance evaluation.</p>
+  <p>That assumption has mostly been tested over long expansions where regimes shift slowly. The 2020–2024 period is different. Volatility spiked, correlations between normally unrelated factors jumped, and different sectors were hit in opposite directions: lockdowns helped digital firms and hurt physical retail; oil briefly traded below zero in April 2020; rate increases in 2022 reshaped bank economics. If an industry's exposures really moved, a model calibrated before 2020 would misstate its systematic risk.</p>
+  <div class="callout">
+    <span class="t">Core research question</span>
+    Do classic linear asset-pricing models (CAPM, FF3, FF5) keep their explanatory power and parameter stability through large exogenous macro shocks (2020–2024), or do historically stable industry exposures break down in some sectors but not others?
+  </div>
+  <h3>Why this is hard</h3>
+  <ul>
+    <li><strong>Small samples.</strong> Monthly data gives 60 observations per five-year window. Five factors leave 54 residual degrees of freedom, so power is limited.</li>
+    <li><strong>Non-standard errors.</strong> Return residuals show volatility clustering and possible serial correlation, so ordinary OLS standard errors cannot be trusted. We use Newey–West HAC inference<sup class="cite"><a href="#ref-8">[8]</a></sup>.</li>
+    <li><strong>Many tests at once.</strong> Six industries times several models, factors and sub-periods invites false positives. We control family-wise error with Holm's procedure<sup class="cite"><a href="#ref-6">[6]</a></sup>.</li>
+    <li><strong>Correlated factors.</strong> If two factors move together, individual loadings can shift without the combined exposure changing. We found exactly this for Energy.</li>
+    <li><strong>"Fit" is ambiguous.</strong> In-sample R², held-out error and parameter stability can each tell a different story, so we report all three.</li>
+  </ul>
+</section>
+
+<section id="data">
+  <h2 class="sec">2. Data and study design</h2>
+  <h3>Dataset</h3>
+  <p>All data come from Kenneth R. French's Data Library<sup class="cite"><a href="#ref-4">[4]</a></sup> (built from the CRSP database, vintage 202609), and are included in the repository's <a href="data/">data</a> folder:</p>
+  <ul>
+    <li><code>12_Industry_Portfolios.csv</code>: monthly <em>value-weighted</em> returns for 12 U.S. industries<sup class="cite"><a href="#ref-2">[2]</a></sup> (we use six).</li>
+    <li><code>F-F_Research_Data_Factors.csv</code>: Mkt-RF, SMB, HML and RF for the three-factor model.</li>
+    <li><code>F-F_Research_Data_5_Factors_2x3.csv</code>: Mkt-RF, SMB, HML, RMW, CMA and RF for the five-factor model.</li>
+  </ul>
+  <p>The sample is 180 months, January 2010 to December 2024. The ingestion code reads only the first monthly value-weighted block of each file, so the equal-weighted tables and annual summary blocks are excluded. It also masks the documented missing-value codes (−99.99 and −999), converts percentages to decimals, and records a SHA-256 checksum of each input in <code>outputs/data_manifest.json</code>.</p>
+  <p>One subtlety we audited: the FF3 and FF5 files publish slightly different market series. Over 2010–2024 they differ in 64 of 180 months by at most 0.04 percentage points, while RF and HML match exactly. Each model therefore uses the market series from its own published file.</p>
+  <h3>Six contrasting industries</h3>
+  <p>Different factors capture different sources of return variation<sup class="cite"><a href="#ref-9">[9]</a></sup>, and industries load on them differently. Rather than treat the market as one blob, we picked six industries in three deliberately opposed pairs, so that a macro shock has reason to move one member differently from the other.</p>
+  <div class="tbl"><table class="dt"><caption>Table 1. Sector pairs chosen for stress-testing</caption>
+    <thead><tr><th>Pair</th><th>Industries</th><th>Why they contrast</th></tr></thead>
+    <tbody>
+    <tr><td>Digital winners vs. physical retail</td><td>BusEq (business equipment), Shops (wholesale / retail)</td><td>Remote-work and AI-cycle beneficiaries against stores disrupted by lockdowns and supply chains.</td></tr>
+    <tr><td>Defensive staples vs. frontline services</td><td>NoDur (consumer non-durables), Hlth (healthcare)</td><td>Staples boosted by early panic buying and later squeezed by input costs; healthcare hit by halted elective procedures.</td></tr>
+    <tr><td>Commodity tail risk vs. rate sensitivity</td><td>Enrgy (oil, gas, coal), Money (finance)</td><td>The April 2020 oil-price collapse and 2022 inflation hedging against the 2022 interest-rate cycle and bank margins.</td></tr>
+    </tbody></table></div>
+  <h3>Pre-specified three-stage timeline</h3>
+  <p>To limit data snooping, the timeline was fixed before estimation, with three windows of identical length (60 months), so that break tests and multicollinearity comparisons are not distorted by unequal samples.</p>
+  <div class="timeline">
+    <div><div class="bar" style="background:#6c757d"></div><b>Stage 1 · buffer</b><span>Jan 2010 – Dec 2014. Supplies the five-year lookback needed for the first rolling estimate in 2015.</span></div>
+    <div><div class="bar" style="background:#1b365d"></div><b>Stage 2 · baseline</b><span>Jan 2015 – Dec 2019. Late-cycle expansion, low inflation. Defines the pre-COVID reference exposures.</span></div>
+    <div><div class="bar" style="background:#b22222"></div><b>Stage 3 · stress</b><span>Jan 2020 – Dec 2024. Crash, stimulus, inflation and rate hikes, then disinflation and an AI rally.</span></div>
+  </div>
+</section>
+
+<section id="methods">
+  <h2 class="sec">3. Methodology</h2>
+  <p>This project follows the course's final-project guidelines<sup class="cite"><a href="#ref-7">[7]</a></sup>. The design pairs <strong>rolling and static regressions</strong> (to see how exposures evolve) with <strong>formal tests</strong> (to decide whether the evolution is more than noise). A 60-month rolling window is the standard compromise: long enough for stable estimates (54 residual degrees of freedom under FF5), short enough to adapt to regime changes, and less noisy than 24- or 36-month windows.</p>
+
+  <h3 id="models">3.1 Three nested models</h3>
+  <p>For industry \(i\) in month \(t\), with \(R_{f,t}\) the one-month T-bill rate:</p>
+  <p><strong>CAPM</strong><sup class="cite"><a href="#ref-10">[10]</a></sup></p>
+  <div class="eq">$$R_{i,t}-R_{f,t}=\alpha_i+\beta_i\,(R_{M,t}-R_{f,t})+\varepsilon_{i,t}$$</div>
+  <p><strong>Fama–French three-factor (FF3)</strong><sup class="cite"><a href="#ref-1">[1]</a></sup> adds size (SMB) and value (HML):</p>
+  <div class="eq">$$R_{i,t}-R_{f,t}=\alpha_i+\beta_i\,\mathrm{MktRF}^{(3)}_t+s_i\,\mathrm{SMB}_{3,t}+h_i\,\mathrm{HML}_{3,t}+\varepsilon_{i,t}$$</div>
+  <p><strong>Fama–French five-factor (FF5)</strong><sup class="cite"><a href="#ref-3">[3]</a></sup> adds profitability (RMW) and investment (CMA):</p>
+  <div class="eq">$$R_{i,t}-R_{f,t}=\alpha_i+\beta_i\,\mathrm{MktRF}_t+s_i\,\mathrm{SMB}_{5,t}+h_i\,\mathrm{HML}_{5,t}+r_i\,\mathrm{RMW}_t+c_i\,\mathrm{CMA}_t+\varepsilon_{i,t}$$</div>
+  <p>The intercept \(\alpha_i\) (Jensen's alpha) is the return the factors fail to explain. \(\beta_i\) is market sensitivity; \(s_i,h_i,r_i,c_i\) are tilts toward small firms, value stocks, profitable firms and conservatively investing firms.</p>
+
+  <h3 id="tests">3.2 Detecting a structural break</h3>
+  <p><strong>Pooled interaction (Chow-type) test.</strong> Using the 120 months of 2015–2024 and a post-January-2020 dummy \(D_t=\mathbb{1}(t\ge 2020\text{-}01)\), we estimate</p>
+  <div class="eq">$$R_{i,t}-R_{f,t}=\alpha_i+\mathbf{X}_t^\top\boldsymbol{\theta}_i+\delta_i D_t+(D_t\mathbf{X}_t)^\top\boldsymbol{\Delta\theta}_i+\varepsilon_{i,t}$$</div>
+  <p>Our <em>primary</em> hypothesis is \(H_0:\boldsymbol{\Delta\theta}_i=\mathbf{0}\) (five slope restrictions for FF5). The intercept shift \(\delta_i\) is left free, because the question is about <em>factor exposures</em>. We evaluate it with a Newey–West HAC Wald test (3 lags, \(\chi^2_5\) reference), and then apply Holm's step-down adjustment across the \(m=6\) industries. A secondary all-parameters test (\(q=6\)) and 30 individual factor-shift tests (6 industries × 5 factors, Holm-adjusted) are reported alongside.</p>
+  <p>The HAC lag \(L=3\) follows \(\lfloor 4(T/100)^{2/9}\rfloor\) for \(T=60\). We check sensitivity at \(L\in\{6,12\}\) and at break dates of January, February and March 2020.</p>
+  <p><strong>Multicollinearity.</strong> Variance inflation factors (VIF) for each stage, plus factor correlation matrices before and after 2020, show whether loadings became harder to identify.</p>
+  <p><strong>Residual checks.</strong> Breusch–Pagan for heteroskedasticity, Ljung–Box at lags 3 and 6 for serial correlation, Q–Q plots, and Cook's distance for influential months. Influential months are flagged but kept; HAC covariance protects inference.</p>
+  <p><strong>Held-out fit.</strong> Seven specifications are compared on 2020–2024: static CAPM, FF3, FF5; a ridge-regularized FF5<sup class="cite"><a href="#ref-5">[5]</a></sup>; and rolling 60-month CAPM, FF3, FF5. Ridge uses standardized predictors, an unpenalized intercept, and \(\lambda\in\{10^{-6},\dots,10^{6}\}\) tuned by three expanding-window time-series folds inside 2015–2019, so there is no look-ahead. Metrics are</p>
+  <div class="eq">$$\mathrm{RMSE}=\sqrt{\tfrac1{60}\sum_{t=1}^{60}(y_t-\hat y_t)^2},\quad \mathrm{MAE}=\tfrac1{60}\sum_{t=1}^{60}|y_t-\hat y_t|,\quad R^2_{\mathrm{OOS}}=1-\frac{\sum_t (y_t-\hat y_t)^2}{\sum_t (y_t-\bar y_{2015\text{–}19})^2}$$</div>
+  <p>Here \(\bar y_{2015\text{–}19}\) is the fixed pre-COVID training mean, so \(R^2_{\mathrm{OOS}}\) is negative whenever a model does worse than simply predicting that constant.</p>
+  <div class="callout warn">
+    <span class="t">What "held-out" means here</span>
+    These models use the <em>same-month realized</em> factor returns with <em>previously estimated</em> coefficients. They measure how well old exposures describe new returns (conditional attribution), not whether returns could have been forecast before month \(t\) began.
+  </div>
+
+  <p>The core of the break test is short enough to show. This is the real function from the repository, which builds the interaction design matrix and fits it with HAC errors:</p>
+<pre><code><span class="k">def</span> <span class="f">fit_interaction_model</span>(factors, excess_ret, sector, cols, boundary=BREAK_DATE, lag=HAC_LAGS):
+    X_120 = factors.loc[<span class="s">"2015-01"</span>:<span class="s">"2024-12"</span>, cols].copy()
+    y_120 = excess_ret.loc[<span class="s">"2015-01"</span>:<span class="s">"2024-12"</span>, sector]
+    D_t = (X_120.index &gt;= pd.Timestamp(boundary)).astype(float)
+
+    design = pd.DataFrame(index=X_120.index)
+    design[<span class="s">"const"</span>] = <span class="s">1.0</span>
+    <span class="k">for</span> col <span class="k">in</span> cols:
+        design[col] = X_120[col]
+    design[<span class="s">"D_post"</span>] = D_t                       <span class="c"># intercept shift (left free)</span>
+    slope_terms = []
+    <span class="k">for</span> col <span class="k">in</span> cols:
+        term = <span class="s">f"D_x_{col}"</span>
+        design[term] = D_t * X_120[col]               <span class="c"># slope-shift terms</span>
+        slope_terms.append(term)
+
+    fit = sm.OLS(y_120, design).fit(cov_type=<span class="s">"HAC"</span>, cov_kwds={<span class="s">"maxlags"</span>: lag}, use_t=<span class="k">True</span>)
+    <span class="k">return</span> fit, slope_terms</code></pre>
+  <p class="codecap">From <a href="code/Updated_Reproducible_Analysis.py">code/Updated_Reproducible_Analysis.py</a>. The Wald test on the <code>D_x_*</code> terms gives the slopes-only statistic; Holm adjustment uses <code>statsmodels.stats.multitest.multipletests(..., method="holm")</code>.</p>
+  <p>And the rolling estimator. The estimation window is <code>iloc[t-60:t]</code>, which stops one month <em>before</em> the target month, so a month never helps estimate the coefficients applied to it:</p>
+<pre><code><span class="k">def</span> <span class="f">rolling_60m_one_step_ahead</span>(y, X, window=<span class="s">60</span>):
+    <span class="k">for</span> t <span class="k">in</span> range(window, len(y)):
+        target_date = y.index[t]
+        y_win = y.iloc[t - window : t]                     <span class="c"># months t-60 … t-1 only</span>
+        X_win = sm.add_constant(X.iloc[t - window : t], has_constant=<span class="s">"add"</span>)
+        fit_hac = sm.OLS(y_win, X_win).fit(cov_type=<span class="s">"HAC"</span>, cov_kwds={<span class="s">"maxlags"</span>: HAC_LAGS}, use_t=<span class="k">True</span>)
+        x_t = np.concatenate(([<span class="s">1.0</span>], X.iloc[t].values))
+        preds[target_date] = float(np.dot(x_t, fit_hac.params.values))   <span class="c"># predict month t</span>
+        <span class="c"># … parameters, standard errors and R² are stored for each window</span></code></pre>
+
+  <h3 id="ai">3.3 How we used AI</h3>
+  <p>The econometric design and the Python pipeline are our own. We used generative AI as a <strong>secondary code-review and verification assistant</strong>, always paired with manual auditing, in three places:</p>
+  <ol>
+    <li><strong>Data cleaning and source fidelity.</strong> AI helped review the pandas ingestion scripts that parse the multi-block French CSV archives, standardize YYYYMM dates, convert percentages to decimals, mask the missing-value sentinels and record input checksums. We then manually audited the pipeline to confirm that annual and equal-weighted blocks were excluded and that FF3 and FF5 kept their own published series.</li>
+    <li><strong>Modeling and leakage prevention.</strong> AI helped implement and review vectorized 60-month rolling OLS loops, Newey–West covariance options (3, 6 and 12 lags), Holm adjustments, and a time-series-split ridge pipeline, with attention to look-ahead leakage.</li>
+    <li><strong>Interpretation.</strong> We used AI to cross-reference detected breaks against macro events (the March 2020 Fed liquidity intervention, the April 2020 WTI inversion, the 2022 tightening cycle, the 2023–24 AI rally), while keeping statistical association separate from causal claims.</li>
+  </ol>
+  <p>AI was a reviewer, not an oracle. As a final check for this write-up, we re-ran the whole script from a clean folder and compared all 21 output tables against the ones used in our paper; they match to numerical precision.</p>
+</section>
+
+<section id="results">
+  <h2 class="sec">4. Results</h2>
+
+  <h3 id="r-stages">4.1 Three regimes, side by side</h3>
+  <p>Estimating FF5 separately on each 60-month stage shows that exposures moved a lot between regimes, and not uniformly. Healthcare's market beta rose from 0.75 to 0.94 and fell back to 0.73; staples drifted down from 0.83 to 0.66; Energy rose and then eased. Use the selector to see any loading.</p>
+  <div class="viz">
+    <div class="viz-head">
+      <h4>Static FF5 estimates by regime<small>Hover for the value and its HAC p-value against zero.</small></h4>
+      <label class="ctl">Loading<select id="stage-param"><option value="Mkt-RF">Market beta</option><option value="SMB">Size (SMB)</option><option value="HML">Value (HML)</option><option value="RMW">Profitability (RMW)</option><option value="CMA">Investment (CMA)</option><option value="R2">In-sample R²</option></select></label>
+    </div>
+    <div class="legend-stages"><span><i style="background:#6c757d"></i>Stage 1 · 2010–14</span><span><i style="background:#1b365d"></i>Stage 2 · 2015–19</span><span><i style="background:#b22222"></i>Stage 3 · 2020–24</span></div>
+    <div class="chart-box"><canvas id="c-stage" role="img" aria-label="Grouped bar chart of FF5 loadings by industry and stage"></canvas></div>
+    <p class="viz-note">Source: <a href="outputs/00_three_stage_comparison_2010_2024.csv">outputs/00_three_stage_comparison_2010_2024.csv</a></p>
+  </div>
+  <figure>
+    <img src="assets/img/fig2.png" alt="Three-panel bar chart comparing market beta, value tilt and R-squared across the three stages for six industries" loading="lazy">
+    <figcaption><b>Figure 1.</b> Static FF5 market beta, value-versus-growth tilt and in-sample R² for each stage. Asterisks mark significance at 5% with Newey–West errors. <em>Click to enlarge.</em></figcaption>
+  </figure>
+  <p>Beneath the exposures, the macro backdrop is dramatic. Technology-heavy BusEq compounded to more than ten times its starting value, while Energy ended near twice. Energy's trailing volatility spiked above 60% in 2020.</p>
+  <div class="viz">
+    <div class="viz-head"><h4>Wealth and volatility across the three stages<small>Growth of $1 over T-bills, rebased to 1.0 in January 2010; and trailing 12-month annualized volatility.</small></h4></div>
+    <div class="chips" id="wealth-chips"></div>
+    <div class="chart-box"><canvas id="c-wealth" role="img" aria-label="Line chart of cumulative industry excess return, 2010 to 2024"></canvas></div>
+    <div class="chart-box short" style="margin-top:12px"><canvas id="c-vol" role="img" aria-label="Line chart of rolling 12-month annualized volatility"></canvas></div>
+    <p class="viz-note">Computed from the raw French files in <a href="data/">data/</a>. Click a sector chip to hide or show it.</p>
+  </div>
+
+  <h3 id="r-rolling">4.2 Rolling loadings: a gradual path, not a cliff</h3>
+  <p>Rolling 60-month regressions show <em>how</em> exposures moved. Adjacent windows share 59 of 60 months, so these paths are smooth by construction; they show the direction of travel, not independent measurements.</p>
+  <div class="viz">
+    <div class="viz-head">
+      <h4>Rolling 60-month FF5 estimates<small>Each point uses the 60 months before that date. Dashed line: January 2020.</small></h4>
+      <label class="ctl">Parameter<select id="roll-param"><option value="Mkt-RF">Market beta</option><option value="HML" selected>Value (HML)</option><option value="SMB">Size (SMB)</option><option value="RMW">Profitability (RMW)</option><option value="CMA">Investment (CMA)</option><option value="const">Alpha</option><option value="R2">R²</option></select></label>
+    </div>
+    <div class="chips" id="roll-chips"></div>
+    <div class="chart-box tall"><canvas id="c-roll" role="img" aria-label="Line chart of rolling FF5 coefficients for six industries, 2015 to 2024"></canvas></div>
+    <details class="tv"><summary>View as table</summary><div class="tbl" id="roll-table"></div></details>
+    <p class="viz-note">Source: <a href="outputs/08_rolling_ff5_all_betas.csv">outputs/08_rolling_ff5_all_betas.csv</a> and <a href="outputs/09_rolling_ff5_r2_series.csv">09_rolling_ff5_r2_series.csv</a></p>
+  </div>
+  <p>Try <em>Value (HML)</em>. Energy's value loading climbs after 2020 (the largest rolling estimate, +1.58, is in the window ending May 2016; after 2020 the maximum is about +1.21), but it needs care: HML and CMA are correlated at 0.61 in Stage 2 and 0.65 in Stage 3. In the pooled test Energy's HML shift (+0.87) and CMA shift (−0.90) nearly cancel; their combined shift is about −0.03 (p = 0.94). That is more consistent with a <em>redistribution</em> between correlated value and investment exposures than with a clearly identified increase in either. BusEq, by contrast, rotates steadily toward growth (HML from −0.023 to −0.275).</p>
+  <figure>
+    <img src="assets/img/fig4a.png" alt="Six panels of rolling HML loadings with confidence bands" loading="lazy">
+    <figcaption><b>Figure 2.</b> Rolling 60-month FF5 value loading with pointwise 95% HAC bands, 2015–2024. Dashed lines mark the static pre-COVID estimate and January 2020.</figcaption>
+  </figure>
+  <figure>
+    <img src="assets/img/fig4b.png" alt="Six panels of rolling R-squared" loading="lazy">
+    <figcaption><b>Figure 3.</b> Rolling 60-month FF5 R². Explanatory power generally <em>rose</em> after 2020 in BusEq, Shops, NoDur and Money.</figcaption>
+  </figure>
+
+  <h3 id="r-breaks">4.3 Formal structural-break tests</h3>
+  <p>The formal answer to the research question is in the table below. Each cell is a Holm-adjusted p-value for the null that slopes did not change after January 2020. <span class="badge brk">Red</span> means a break survives multiplicity control; <span class="badge mid">amber</span> is borderline (0.05–0.10).</p>
+  <div class="tbl"><table class="dt heat"><caption>Holm-adjusted p-values, slopes-only structural-break test (pooled 2015–2024, HAC lag 3)</caption><thead><tr><th>Industry</th><th class="n">CAPM (1 slope)</th><th class="n">FF3 (3 slopes)</th><th class="n">FF5 (5 slopes)</th></tr></thead><tbody><tr><td>BusEq</td><td class="h h-ns">1.0000</td><td class="h h-ns">1.0000</td><td class="h h-sig">0.0379</td></tr><tr><td>Shops</td><td class="h h-ns">1.0000</td><td class="h h-ns">1.0000</td><td class="h h-ns">0.5994</td></tr><tr><td>NoDur</td><td class="h h-ns">1.0000</td><td class="h h-sig">0.0450</td><td class="h h-sig">0.0002</td></tr><tr><td>Hlth</td><td class="h h-ns">0.1563</td><td class="h h-sig">0.0187</td><td class="h h-sig">0.0002</td></tr><tr><td>Enrgy</td><td class="h h-ns">1.0000</td><td class="h h-ns">0.6242</td><td class="h h-ns">0.4065</td></tr><tr><td>Money</td><td class="h h-ns">1.0000</td><td class="h h-ns">1.0000</td><td class="h h-mid">0.0807</td></tr></tbody></table><p class="tnote">Holm adjustment is applied across six industries within each model family. Full table with Wald statistics in Appendix A2.</p></div>
+  <p><strong>Adding factors added instability.</strong> CAPM never rejects. FF3 rejects for NoDur and Hlth. FF5 rejects for NoDur, Hlth and BusEq. This does <em>not</em> prove the market beta is stable, only that the one-parameter model has too little detail to detect that anything changed. The extra FF5 factors are where the exposures are moving.</p>
+  <figure>
+    <img src="assets/img/fig6.png" alt="Heatmap of factor loading shifts and bar chart of variance inflation factors" loading="lazy">
+    <figcaption><b>Figure 4.</b> (A) Stage 3 minus Stage 2 loading shifts by industry and factor. (B) Factor variance inflation factors across the three stages.</figcaption>
+  </figure>
+  <p><strong>Which factors moved?</strong> Of 30 individual industry-factor shifts, only one survives a 30-test Holm correction: BusEq's CMA exposure rose by 0.60, from −0.757 to −0.158 (raw p = 0.0013, Holm p = 0.0402). BusEq's HML shift (−0.25) and Energy's HML increase (+0.87) are significant pointwise but not after correction, so they are suggestive, not established. Full table in the appendix.</p>
+  <div class="tbl"><table class="dt"><caption>Table 2. Pre-COVID (2015–19) vs. post-COVID (2020–24): FF5 shifts, break tests and held-out RMSE (monthly percentage points)</caption><thead><tr><th class="">Industry</th><th class="">FF5 β (pre → post)</th><th class="">FF5 h (pre → post)</th><th class="">Slopes Wald χ² (raw p / Holm p)</th><th class="n">Static FF3 RMSE</th><th class="n">Static FF5 RMSE</th><th class="n">Rolling FF5 RMSE</th><th class="">Lowest RMSE (core models)</th></tr></thead><tbody><tr><td class="">BusEq</td><td class="">1.059 → 1.096</td><td class="">-0.023 → -0.275</td><td class="">15.21 (0.0095 / 0.0379)*</td><td class="n">1.584</td><td class="n">1.974</td><td class="n">1.839</td><td class="">Static FF3</td></tr><tr><td class="">Shops</td><td class="">0.960 → 0.991</td><td class="">-0.324 → -0.237</td><td class="">3.66 (0.5994 / 0.5994)</td><td class="n">1.948</td><td class="n">2.049</td><td class="n">2.110</td><td class="">Static FF3</td></tr><tr><td class="">NoDur</td><td class="">0.786 → 0.661</td><td class="">-0.169 → +0.018</td><td class="">28.43 (0.0000 / 0.0002)*</td><td class="n">3.001</td><td class="n">3.108</td><td class="n">2.420</td><td class="">Rolling 60m FF5</td></tr><tr><td class="">Hlth</td><td class="">0.941 → 0.726</td><td class="">-0.645 → -0.377</td><td class="">27.35 (0.0000 / 0.0002)*</td><td class="n">3.651</td><td class="n">3.602</td><td class="n">2.744</td><td class="">Rolling 60m FF5</td></tr><tr><td class="">Enrgy</td><td class="">1.267 → 1.198</td><td class="">+0.282 → +1.156</td><td class="">7.24 (0.2033 / 0.4065)</td><td class="n">6.822</td><td class="n">6.855</td><td class="n">7.211</td><td class="">Static FF3</td></tr><tr><td class="">Money</td><td class="">1.020 → 0.957</td><td class="">+0.807 → +0.689</td><td class="">12.65 (0.0269 / 0.0807)</td><td class="n">2.080</td><td class="n">2.146</td><td class="n">2.006</td><td class="">Rolling 60m FF5</td></tr></tbody></table><p class="tnote">* Significant at 5% after six-industry Holm adjustment (Newey–West, 3 lags). "Core models" are static FF3, static FF5, ridge FF5 and rolling 60-month FF5; the all-seven comparison is in Appendix A4.</p></div>
+  <h4>Robustness</h4>
+  <p>NoDur and Hlth reject across every FF5 specification we tried. BusEq rejects at every HAC bandwidth and break month. Money is <strong>bandwidth-sensitive</strong> (Holm p = 0.081 at 3 lags, 0.035 at 6, 0.004 at 12). Energy's raw p falls from 0.203 to 0.041 at 6 lags, but its Holm-adjusted value stays above 0.05. Shops never rejects.</p>
+  <div class="tbl"><table class="dt heat"><caption>Robustness of FF5 slopes-only Holm p-values to HAC bandwidth and break month</caption><thead><tr><th>Industry</th><th class="n">HAC lag 3</th><th class="n">HAC lag 6</th><th class="n">HAC lag 12</th><th class="n">Break Feb 2020</th><th class="n">Break Mar 2020</th></tr></thead><tbody><tr><td>BusEq</td><td class="h h-sig">0.0379</td><td class="h h-sig">0.0279</td><td class="h h-sig">0.0012</td><td class="h h-sig">0.0425</td><td class="h h-sig">0.0477</td></tr><tr><td>Shops</td><td class="h h-ns">0.5994</td><td class="h h-ns">0.5946</td><td class="h h-ns">0.5521</td><td class="h h-ns">0.6056</td><td class="h h-ns">0.6106</td></tr><tr><td>NoDur</td><td class="h h-sig">0.0002</td><td class="h h-sig">0.0003</td><td class="h h-sig">&lt;0.0001</td><td class="h h-sig">0.0002</td><td class="h h-sig">0.0002</td></tr><tr><td>Hlth</td><td class="h h-sig">0.0002</td><td class="h h-sig">0.0006</td><td class="h h-sig">0.0012</td><td class="h h-sig">0.0196</td><td class="h h-sig">0.0163</td></tr><tr><td>Enrgy</td><td class="h h-ns">0.4065</td><td class="h h-mid">0.0829</td><td class="h h-mid">0.0711</td><td class="h h-ns">0.6056</td><td class="h h-ns">0.6106</td></tr><tr><td>Money</td><td class="h h-mid">0.0807</td><td class="h h-sig">0.0351</td><td class="h h-sig">0.0044</td><td class="h h-mid">0.0605</td><td class="h h-mid">0.0558</td></tr></tbody></table><p class="tnote">January 2020 is the primary break date (lag 3 column). Red: significant at 5% after Holm; amber: 5–10%.</p></div>
+
+  <h3 id="r-vif">4.4 Did the factors become more tangled?</h3>
+  <p>Partly. VIFs for SMB and HML rose between Stage 2 and Stage 3 (HML from 1.79 to 2.60, SMB from 1.40 to 1.97). None approaches common alarm thresholds, but the direction matches the intuition that stress periods pull factors together. SMB–HML correlation rose from 0.26 to 0.39, and CMA–HML stayed high (0.61 → 0.65).</p>
+  <div class="tbl"><table class="dt"><caption>Table 3. Variance inflation factors by stage</caption><thead><tr><th class="">Factor</th><th class="n">Stage 1 (2010–14)</th><th class="n">Stage 2 (2015–19)</th><th class="n">Stage 3 (2020–24)</th><th class="n">Δ Stage 2→3</th></tr></thead><tbody><tr><td class="">Mkt-RF</td><td class="n">1.478</td><td class="n">1.267</td><td class="n">1.256</td><td class="n">-0.011</td></tr><tr><td class="">SMB</td><td class="n">1.487</td><td class="n">1.397</td><td class="n">1.970</td><td class="n">+0.573</td></tr><tr><td class="">HML</td><td class="n">1.790</td><td class="n">1.786</td><td class="n">2.600</td><td class="n">+0.813</td></tr><tr><td class="">RMW</td><td class="n">1.571</td><td class="n">1.218</td><td class="n">1.431</td><td class="n">+0.213</td></tr><tr><td class="">CMA</td><td class="n">1.633</td><td class="n">1.891</td><td class="n">2.077</td><td class="n">+0.186</td></tr></tbody></table></div>
+
+  <h3 id="r-oos">4.5 Which specification describes 2020–24 best?</h3>
+  <p>If exposures moved, an adaptive model should win. Sometimes it does. Pick an industry to see all seven specifications; the best is highlighted.</p>
+  <div class="viz">
+    <div class="viz-head">
+      <h4>Held-out conditional fit, 2020–2024 (n = 60)<small>Best model for this industry: <b id="oos-winner"></b></small></h4>
+      <label class="ctl">Industry<select id="oos-sector"><option value="BusEq">BusEq (Tech)</option><option value="Shops">Shops (Retail)</option><option value="NoDur">NoDur (Staples)</option><option value="Hlth">Hlth (Healthcare)</option><option value="Enrgy">Enrgy (Energy)</option><option value="Money">Money (Finance)</option></select></label>
+      <div class="ctl">Metric<div class="seg" id="oos-metric"><button type="button" aria-pressed="true">RMSE</button><button type="button" aria-pressed="false">R² (OOS)</button></div></div>
+    </div>
+    <div class="chart-box"><canvas id="c-oos" role="img" aria-label="Bar chart comparing seven models by out-of-sample error"></canvas></div>
+    <p class="viz-note">Source: <a href="outputs/05_all_models_oos_metrics.csv">outputs/05_all_models_oos_metrics.csv</a>. Within one industry, RMSE and R²<sub>OOS</sub> rank the seven models identically.</p>
+  </div>
+  <p>The pattern is <strong>parsimony versus adaptation</strong>. Adding RMW and CMA to the static FF3 model worsens held-out RMSE in five industries (Hlth is nearly unchanged). Static FF3 is the lowest-error model for BusEq (1.58 pp), Shops (1.95 pp) and Enrgy (6.82 pp). Rolling FF5 wins for NoDur (2.42 pp), Hlth (2.74 pp) and Money (2.01 pp), the very sectors where FF5 slopes shifted most or were borderline. Ridge helps only where it shrinks a lot: cross-validation chose the minimum penalty (λ = 10⁻⁶) for Shops and Money, leaving them identical to OLS, but λ = 10 for BusEq, Hlth and Enrgy and λ = 1 for NoDur.</p>
+  <figure>
+    <img src="assets/img/fig5.png" alt="Bar charts of held-out RMSE and R-squared for five specifications across six industries" loading="lazy">
+    <figcaption><b>Figure 5.</b> Held-out RMSE and OOS R² across specifications (paper version; the interactive chart above covers all seven).</figcaption>
+  </figure>
+
+  <h3 id="r-alpha">4.6 Pricing errors (alpha)</h3>
+  <p>In 2015–2019 no industry had a significant FF5 alpha. In 2020–2024, after Holm adjustment across six industries, only NoDur stays significant, at roughly −0.62% per month. BusEq's +0.48% per month is significant before adjustment (p = 0.020) but not after (Holm p = 0.098). These are tests of whether alpha equals zero in 2020–24; the pooled tests do not show that alpha <em>changed</em> between the stages (smallest raw p = 0.22).</p>
+  <div class="tbl"><table class="dt"><caption>Table 4. FF5 alpha, 2020–2024</caption><thead><tr><th class="">Industry</th><th class="n">Monthly alpha</th><th class="n">HAC SE</th><th class="n">Raw p</th><th class="n">Holm p (6)</th></tr></thead><tbody><tr><td class="">BusEq</td><td class="n">+0.48%</td><td class="n">0.20%</td><td class="n">0.0197</td><td class="n">0.0984</td></tr><tr><td class="">Shops</td><td class="n">+0.09%</td><td class="n">0.20%</td><td class="n">0.6569</td><td class="n">1.0000</td></tr><tr><td class="">NoDur</td><td class="n">-0.62%</td><td class="n">0.21%</td><td class="n">0.0046</td><td class="n">0.0277*</td></tr><tr><td class="">Hlth</td><td class="n">-0.37%</td><td class="n">0.34%</td><td class="n">0.2753</td><td class="n">1.0000</td></tr><tr><td class="">Enrgy</td><td class="n">+0.35%</td><td class="n">0.91%</td><td class="n">0.7042</td><td class="n">1.0000</td></tr><tr><td class="">Money</td><td class="n">+0.04%</td><td class="n">0.19%</td><td class="n">0.8435</td><td class="n">1.0000</td></tr></tbody></table><p class="tnote">* Significant at 5% after Holm adjustment across six industries. Tests whether alpha is zero within 2020–24.</p></div>
+
+  <h3 id="r-washout">4.7 Averaging can hide the story</h3>
+  <p>Pooling five years of 2020–2024 treats the crash-and-stimulus years and the tightening-and-AI years as one regime. An <strong>exploratory</strong> split into 2020–21 (n = 24) and 2022–24 (n = 36) rejects slope constancy for BusEq (Holm p = 0.0035), NoDur (0.0083) and Enrgy (0.00055), with Shops borderline (0.0552). Two individual shifts survive the 30-test correction: BusEq's SMB loading fell from +0.058 to −0.346 (Holm p = 0.0245) and NoDur's SMB reversed from −0.301 to +0.347 (Holm p = 0.0194). NoDur's HML flipped sign (+0.19 to −0.19), which is why it nets to +0.02 in the pooled fit, and Energy's market beta compressed from 1.57 to 0.89.</p>
+  <figure>
+    <img src="assets/img/fig7.png" alt="Bars comparing 2020-21 and 2022-24 market beta and value loading against the pooled estimate" loading="lazy">
+    <figcaption><b>Figure 6.</b> Intra-regime washout: market beta and value loading in 2020–21 versus 2022–24, against the pooled 2020–24 estimate (black diamond).</figcaption>
+  </figure>
+  <p>These sub-periods are small (18 and 30 residual degrees of freedom) and the split was chosen after looking at the data, so we treat them as descriptive diagnostics, not confirmed findings.</p>
+
+  <h3>4.8 Residual diagnostics</h3>
+  <p>Breusch–Pagan rejects homoskedasticity for Shops in 2020–24 (p = 0.0039), NoDur in 2020–24 (p = 0.0143) and Money in 2015–19 (p = 0.0398); the other nine sector-regime cases do not. All Ljung–Box tests at lags 3 and 6 exceed 0.05. Together these justify HAC standard errors. Q–Q plots for every sector and regime are in <a href="outputs/">outputs/</a>.</p>
+</section>
+
+<section id="discussion">
+  <h2 class="sec">5. Discussion and conclusions</h2>
+  <p>The answer to "do the classic models survive?" is <strong>it depends on the sector and the model</strong>. The market beta survived reasonably well. Some FF5 slopes did not, and they broke in different ways: healthcare and staples through large shifts in value, size and investment exposure; business equipment through a steady rotation toward growth and a CMA shift; energy through offsetting HML and CMA movements that look more like redistribution than a new risk.</p>
+  <p>Three lessons are worth carrying forward.</p>
+  <ol>
+    <li><strong>Instability and poor fit are different things.</strong> Slopes shifted in half the sectors, yet R² stayed high. A model can describe returns well in every regime while attributing them to different factors.</li>
+    <li><strong>More factors are not automatically better in a shock.</strong> A static FF3 model beat the richer FF5 model on held-out error in five of six sectors; adapting through rolling re-estimation only paid off where exposures really moved.</li>
+    <li><strong>A failed test is information.</strong> Where we could not reject stability (Shops, Energy), alternative explanations (idiosyncratic shocks such as commodity supply disruptions, omitted drivers such as momentum or direct Treasury-yield exposure) are more plausible than a broken factor structure. Lower post-2020 R² in Enrgy (0.67) and Hlth (0.72) fits that reading.</li>
+  </ol>
+
+  <h3 id="limits">5.1 Limitations</h3>
+  <ul>
+    <li><strong>Conditional attribution, not forecasting.</strong> The held-out metrics use same-month realized factors, so they describe fit, not tradable predictability. Historical CRSP/French files are also periodically revised, so rolling estimation does not replicate the real-time data of 2019–2020.</li>
+    <li><strong>Exploratory choices.</strong> The main timeline was fixed in advance, but secondary specifications and the 2020–21 vs 2022–24 split were developed iteratively. Holm corrections control error within each declared family, not across every exploratory choice. Ranking models by observed RMSE without a Diebold–Mariano test can overstate future gains.</li>
+    <li><strong>Aggregation and asymptotics.</strong> Six value-weighted industries cannot represent the whole market, and value weighting can mask dispersion among small firms. OLS assumes a linear conditional mean, and HAC inference is asymptotic, so power is reduced in samples of 24 or 36 months.</li>
+  </ul>
+  <h3 id="future">5.2 Future work</h3>
+  <ul>
+    <li>Structured regularization (elastic net, sparse group lasso) or Markov regime-switching to penalize abrupt parameter drift in high-volatility states.</li>
+    <li>International industry portfolios (Europe, emerging markets) to learn whether the instability is universal or specific to U.S. mega-cap structure.</li>
+    <li>The 2008 financial crisis as a contrast: an <em>endogenous</em>, credit-driven shock against the <em>exogenous</em> pandemic shock, comparing loading stability, VIF spikes and HAC breaks, particularly for Money, Enrgy and Shops.</li>
+  </ul>
+</section>
+
+<section id="reproduce">
+  <h2 class="sec">6. Reproduce this</h2>
+  <p>Everything is in the repository. From the project folder:</p>
+<pre><code>python -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements.txt
+python code/Updated_Reproducible_Analysis.py</code></pre>
+  <p>The script finds the three CSVs in <code>data/</code>, runs all analyses (expect a few minutes on a laptop), and writes 21 tables and all figures to <code>outputs/</code>. It also stores package versions in <code>outputs/environment.json</code> (Python 3.13, statsmodels 0.15.0, scikit-learn 1.6.1, pandas 2.2.3) and input checksums in <code>outputs/data_manifest.json</code>.</p>
+  <ul>
+    <li><a href="code/Updated_Reproducible_Analysis.py">Analysis script</a> (≈1,600 lines)</li>
+    <li><a href="data/">Raw data</a> and <a href="outputs/">all outputs</a></li>
+  </ul>
+</section>
+
+<section id="refs">
+  <h2 class="sec">References</h2>
+  <ol class="refs">
+    <li id="ref-1">Fama, E. F., &amp; French, K. R. (1993). Common risk factors in the returns on stocks and bonds. <em>Journal of Financial Economics</em>, 33(1), 3–56. <a href="https://doi.org/10.1016/0304-405X(93)90023-5">doi:10.1016/0304-405X(93)90023-5</a></li>
+    <li id="ref-2">Fama, E. F., &amp; French, K. R. (1997). Industry costs of equity. <em>Journal of Financial Economics</em>, 43(2), 153–193. <a href="https://doi.org/10.1016/S0304-405X(96)00896-3">doi:10.1016/S0304-405X(96)00896-3</a></li>
+    <li id="ref-3">Fama, E. F., &amp; French, K. R. (2015). A five-factor asset pricing model. <em>Journal of Financial Economics</em>, 116(1), 1–22. <a href="https://doi.org/10.1016/j.jfineco.2014.10.010">doi:10.1016/j.jfineco.2014.10.010</a></li>
+    <li id="ref-4">French, K. R. (2024/2026). <em>Kenneth R. French Data Library: 12 Industry Portfolios, Fama–French 3 Factors, and Fama–French 5 Factors (2×3).</em> Tuck School of Business at Dartmouth. <a href="https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html">mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html</a></li>
+    <li id="ref-5">Hoerl, A. E., &amp; Kennard, R. W. (1970). Ridge regression: Biased estimation for nonorthogonal problems. <em>Technometrics</em>, 12(1), 55–67. <a href="https://doi.org/10.1080/00401706.1970.10488634">doi:10.1080/00401706.1970.10488634</a></li>
+    <li id="ref-6">Holm, S. (1979). A simple sequentially rejective multiple test procedure. <em>Scandinavian Journal of Statistics</em>, 6(2), 65–70.</li>
+    <li id="ref-7">Hu, Y. (2026). <em>Regression Analysis (16:960:563) Final Project Guidelines.</em> Rutgers University.</li>
+    <li id="ref-8">Newey, W. K., &amp; West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. <em>Econometrica</em>, 55(3), 703–708. <a href="https://doi.org/10.2307/1913610">doi:10.2307/1913610</a></li>
+    <li id="ref-9">Ross, S. A. (1976). The arbitrage theory of capital asset pricing. <em>Journal of Economic Theory</em>, 13(3), 341–360. <a href="https://doi.org/10.1016/0022-0531(76)90046-6">doi:10.1016/0022-0531(76)90046-6</a></li>
+    <li id="ref-10">Sharpe, W. F. (1964). Capital asset prices: A theory of market equilibrium under conditions of risk. <em>The Journal of Finance</em>, 19(3), 425–442. <a href="https://doi.org/10.1111/j.1540-6261.1964.tb02865.x">doi:10.1111/j.1540-6261.1964.tb02865.x</a></li>
+  </ol>
+  <p class="tnote">These are the ten references included in the research paper.</p>
+</section>
+
+<section id="appendix">
+  <h2 class="sec">Appendix: full tables</h2>
+  <p>Selected tables from the statistical appendix, generated directly from <a href="outputs/">outputs/</a>.</p>
+  <details class="app"><summary>A1. Factor correlations, before and after 2020</summary><div><div class="tbl"><table class="dt"><caption>Pre-COVID factor correlations (2015–2019)</caption><thead><tr><th class="">Factor</th><th class="n">Mkt-RF</th><th class="n">SMB</th><th class="n">HML</th><th class="n">RMW</th><th class="n">CMA</th></tr></thead><tbody><tr><td class="">Mkt-RF</td><td class="n">1.000</td><td class="n">0.297</td><td class="n">0.009</td><td class="n">-0.136</td><td class="n">-0.290</td></tr><tr><td class="">SMB</td><td class="n">0.297</td><td class="n">1.000</td><td class="n">0.260</td><td class="n">-0.392</td><td class="n">0.074</td></tr><tr><td class="">HML</td><td class="n">0.009</td><td class="n">0.260</td><td class="n">1.000</td><td class="n">0.010</td><td class="n">0.614</td></tr><tr><td class="">RMW</td><td class="n">-0.136</td><td class="n">-0.392</td><td class="n">0.010</td><td class="n">1.000</td><td class="n">0.124</td></tr><tr><td class="">CMA</td><td class="n">-0.290</td><td class="n">0.074</td><td class="n">0.614</td><td class="n">0.124</td><td class="n">1.000</td></tr></tbody></table></div><div class="tbl"><table class="dt"><caption>Post-COVID factor correlations (2020–2024)</caption><thead><tr><th class="">Factor</th><th class="n">Mkt-RF</th><th class="n">SMB</th><th class="n">HML</th><th class="n">RMW</th><th class="n">CMA</th></tr></thead><tbody><tr><td class="">Mkt-RF</td><td class="n">1.000</td><td class="n">0.324</td><td class="n">0.040</td><td class="n">0.064</td><td class="n">-0.199</td></tr><tr><td class="">SMB</td><td class="n">0.324</td><td class="n">1.000</td><td class="n">0.387</td><td class="n">-0.377</td><td class="n">0.014</td></tr><tr><td class="">HML</td><td class="n">0.040</td><td class="n">0.387</td><td class="n">1.000</td><td class="n">0.152</td><td class="n">0.655</td></tr><tr><td class="">RMW</td><td class="n">0.064</td><td class="n">-0.377</td><td class="n">0.152</td><td class="n">1.000</td><td class="n">0.159</td></tr><tr><td class="">CMA</td><td class="n">-0.199</td><td class="n">0.014</td><td class="n">0.655</td><td class="n">0.159</td><td class="n">1.000</td></tr></tbody></table></div></div></details>
+  <details class="app"><summary>A2. All pooled break tests: CAPM, FF3, FF5 (slopes-only and all-parameter)</summary><div><div class="tbl"><table class="dt"><thead><tr><th class="">Industry</th><th class="">Model</th><th class="">Test</th><th class="n">Restrictions</th><th class="n">Wald χ²</th><th class="n">Raw p</th><th class="n">Holm p (6)</th></tr></thead><tbody><tr><td class="">BusEq</td><td class="">CAPM</td><td class="">Slopes only</td><td class="n">1</td><td class="n">0.443</td><td class="n">0.5056</td><td class="n">1.0000</td></tr><tr><td class="">BusEq</td><td class="">CAPM</td><td class="">All parameters</td><td class="n">2</td><td class="n">0.450</td><td class="n">0.7985</td><td class="n">1.0000</td></tr><tr><td class="">BusEq</td><td class="">FF3</td><td class="">Slopes only</td><td class="n">3</td><td class="n">0.730</td><td class="n">0.8662</td><td class="n">1.0000</td></tr><tr><td class="">BusEq</td><td class="">FF3</td><td class="">All parameters</td><td class="n">4</td><td class="n">1.062</td><td class="n">0.9003</td><td class="n">1.0000</td></tr><tr><td class="">BusEq</td><td class="">FF5</td><td class="">Slopes only</td><td class="n">5</td><td class="n">15.214</td><td class="n">0.0095</td><td class="n">0.0379</td></tr><tr><td class="">BusEq</td><td class="">FF5</td><td class="">All parameters</td><td class="n">6</td><td class="n">18.339</td><td class="n">0.0054</td><td class="n">0.0218</td></tr><tr><td class="">Shops</td><td class="">CAPM</td><td class="">Slopes only</td><td class="n">1</td><td class="n">0.383</td><td class="n">0.5362</td><td class="n">1.0000</td></tr><tr><td class="">Shops</td><td class="">CAPM</td><td class="">All parameters</td><td class="n">2</td><td class="n">0.390</td><td class="n">0.8227</td><td class="n">1.0000</td></tr><tr><td class="">Shops</td><td class="">FF3</td><td class="">Slopes only</td><td class="n">3</td><td class="n">0.740</td><td class="n">0.8638</td><td class="n">1.0000</td></tr><tr><td class="">Shops</td><td class="">FF3</td><td class="">All parameters</td><td class="n">4</td><td class="n">0.778</td><td class="n">0.9414</td><td class="n">1.0000</td></tr><tr><td class="">Shops</td><td class="">FF5</td><td class="">Slopes only</td><td class="n">5</td><td class="n">3.659</td><td class="n">0.5994</td><td class="n">0.5994</td></tr><tr><td class="">Shops</td><td class="">FF5</td><td class="">All parameters</td><td class="n">6</td><td class="n">3.662</td><td class="n">0.7223</td><td class="n">0.7223</td></tr><tr><td class="">NoDur</td><td class="">CAPM</td><td class="">Slopes only</td><td class="n">1</td><td class="n">0.009</td><td class="n">0.9228</td><td class="n">1.0000</td></tr><tr><td class="">NoDur</td><td class="">CAPM</td><td class="">All parameters</td><td class="n">2</td><td class="n">0.826</td><td class="n">0.6615</td><td class="n">1.0000</td></tr><tr><td class="">NoDur</td><td class="">FF3</td><td class="">Slopes only</td><td class="n">3</td><td class="n">11.571</td><td class="n">0.0090</td><td class="n">0.0450</td></tr><tr><td class="">NoDur</td><td class="">FF3</td><td class="">All parameters</td><td class="n">4</td><td class="n">12.907</td><td class="n">0.0117</td><td class="n">0.0587</td></tr><tr><td class="">NoDur</td><td class="">FF5</td><td class="">Slopes only</td><td class="n">5</td><td class="n">28.431</td><td class="n">&lt;0.0001</td><td class="n">0.0002</td></tr><tr><td class="">NoDur</td><td class="">FF5</td><td class="">All parameters</td><td class="n">6</td><td class="n">40.054</td><td class="n">&lt;0.0001</td><td class="n">&lt;0.0001</td></tr><tr><td class="">Hlth</td><td class="">CAPM</td><td class="">Slopes only</td><td class="n">1</td><td class="n">4.953</td><td class="n">0.0260</td><td class="n">0.1563</td></tr><tr><td class="">Hlth</td><td class="">CAPM</td><td class="">All parameters</td><td class="n">2</td><td class="n">5.700</td><td class="n">0.0578</td><td class="n">0.3471</td></tr><tr><td class="">Hlth</td><td class="">FF3</td><td class="">Slopes only</td><td class="n">3</td><td class="n">13.850</td><td class="n">0.0031</td><td class="n">0.0187</td></tr><tr><td class="">Hlth</td><td class="">FF3</td><td class="">All parameters</td><td class="n">4</td><td class="n">14.621</td><td class="n">0.0056</td><td class="n">0.0333</td></tr><tr><td class="">Hlth</td><td class="">FF5</td><td class="">Slopes only</td><td class="n">5</td><td class="n">27.353</td><td class="n">&lt;0.0001</td><td class="n">0.0002</td></tr><tr><td class="">Hlth</td><td class="">FF5</td><td class="">All parameters</td><td class="n">6</td><td class="n">27.868</td><td class="n">&lt;0.0001</td><td class="n">0.0005</td></tr><tr><td class="">Enrgy</td><td class="">CAPM</td><td class="">Slopes only</td><td class="n">1</td><td class="n">0.000</td><td class="n">0.9833</td><td class="n">1.0000</td></tr><tr><td class="">Enrgy</td><td class="">CAPM</td><td class="">All parameters</td><td class="n">2</td><td class="n">0.824</td><td class="n">0.6623</td><td class="n">1.0000</td></tr><tr><td class="">Enrgy</td><td class="">FF3</td><td class="">Slopes only</td><td class="n">3</td><td class="n">5.225</td><td class="n">0.1560</td><td class="n">0.6242</td></tr><tr><td class="">Enrgy</td><td class="">FF3</td><td class="">All parameters</td><td class="n">4</td><td class="n">5.693</td><td class="n">0.2232</td><td class="n">0.7066</td></tr><tr><td class="">Enrgy</td><td class="">FF5</td><td class="">Slopes only</td><td class="n">5</td><td class="n">7.242</td><td class="n">0.2033</td><td class="n">0.4065</td></tr><tr><td class="">Enrgy</td><td class="">FF5</td><td class="">All parameters</td><td class="n">6</td><td class="n">7.756</td><td class="n">0.2565</td><td class="n">0.5130</td></tr><tr><td class="">Money</td><td class="">CAPM</td><td class="">Slopes only</td><td class="n">1</td><td class="n">0.918</td><td class="n">0.3380</td><td class="n">1.0000</td></tr><tr><td class="">Money</td><td class="">CAPM</td><td class="">All parameters</td><td class="n">2</td><td class="n">1.199</td><td class="n">0.5490</td><td class="n">1.0000</td></tr><tr><td class="">Money</td><td class="">FF3</td><td class="">Slopes only</td><td class="n">3</td><td class="n">2.747</td><td class="n">0.4323</td><td class="n">1.0000</td></tr><tr><td class="">Money</td><td class="">FF3</td><td class="">All parameters</td><td class="n">4</td><td class="n">6.318</td><td class="n">0.1766</td><td class="n">0.7066</td></tr><tr><td class="">Money</td><td class="">FF5</td><td class="">Slopes only</td><td class="n">5</td><td class="n">12.650</td><td class="n">0.0269</td><td class="n">0.0807</td></tr><tr><td class="">Money</td><td class="">FF5</td><td class="">All parameters</td><td class="n">6</td><td class="n">14.983</td><td class="n">0.0204</td><td class="n">0.0612</td></tr></tbody></table></div></div></details>
+  <details class="app"><summary>A3. Individual FF5 factor shifts (30-test Holm family)</summary><div><div class="tbl"><table class="dt"><thead><tr><th class="">Industry</th><th class="">Factor</th><th class="n">Pre</th><th class="n">Post</th><th class="n">Change</th><th class="n">Raw p</th><th class="n">Holm p (30)</th><th class="">95% HAC CI</th></tr></thead><tbody><tr><td class="">BusEq</td><td class="">Mkt-RF</td><td class="n">+1.0593</td><td class="n">+1.0963</td><td class="n">+0.0370</td><td class="n">0.5799</td><td class="n">1.0000</td><td class="">[-0.0950, 0.1689]</td></tr><tr><td class="">BusEq</td><td class="">SMB</td><td class="n">-0.1667</td><td class="n">-0.1790</td><td class="n">-0.0123</td><td class="n">0.9125</td><td class="n">1.0000</td><td class="">[-0.2331, 0.2086]</td></tr><tr><td class="">BusEq</td><td class="">HML</td><td class="n">-0.0228</td><td class="n">-0.2746</td><td class="n">-0.2518</td><td class="n">0.0143</td><td class="n">0.3851</td><td class="">[-0.4522, -0.0514]</td></tr><tr><td class="">BusEq</td><td class="">RMW</td><td class="n">+0.0685</td><td class="n">+0.0039</td><td class="n">-0.0647</td><td class="n">0.7653</td><td class="n">1.0000</td><td class="">[-0.4930, 0.3637]</td></tr><tr><td class="">BusEq</td><td class="">CMA</td><td class="n">-0.7569</td><td class="n">-0.1584</td><td class="n">+0.5985</td><td class="n">0.0013</td><td class="n">0.0402*</td><td class="">[0.2382, 0.9587]</td></tr><tr><td class="">Shops</td><td class="">Mkt-RF</td><td class="n">+0.9601</td><td class="n">+0.9913</td><td class="n">+0.0312</td><td class="n">0.7655</td><td class="n">1.0000</td><td class="">[-0.1758, 0.2382]</td></tr><tr><td class="">Shops</td><td class="">SMB</td><td class="n">+0.0306</td><td class="n">-0.0124</td><td class="n">-0.0430</td><td class="n">0.7758</td><td class="n">1.0000</td><td class="">[-0.3417, 0.2557]</td></tr><tr><td class="">Shops</td><td class="">HML</td><td class="n">-0.3241</td><td class="n">-0.2371</td><td class="n">+0.0870</td><td class="n">0.3895</td><td class="n">1.0000</td><td class="">[-0.1126, 0.2866]</td></tr><tr><td class="">Shops</td><td class="">RMW</td><td class="n">+0.3205</td><td class="n">+0.0566</td><td class="n">-0.2639</td><td class="n">0.2223</td><td class="n">1.0000</td><td class="">[-0.6901, 0.1623]</td></tr><tr><td class="">Shops</td><td class="">CMA</td><td class="n">+0.1616</td><td class="n">-0.0075</td><td class="n">-0.1691</td><td class="n">0.4540</td><td class="n">1.0000</td><td class="">[-0.6151, 0.2769]</td></tr><tr><td class="">NoDur</td><td class="">Mkt-RF</td><td class="n">+0.7856</td><td class="n">+0.6610</td><td class="n">-0.1246</td><td class="n">0.3026</td><td class="n">1.0000</td><td class="">[-0.3631, 0.1138]</td></tr><tr><td class="">NoDur</td><td class="">SMB</td><td class="n">-0.3721</td><td class="n">+0.1093</td><td class="n">+0.4813</td><td class="n">0.0107</td><td class="n">0.3006</td><td class="">[0.1138, 0.8488]</td></tr><tr><td class="">NoDur</td><td class="">HML</td><td class="n">-0.1691</td><td class="n">+0.0178</td><td class="n">+0.1869</td><td class="n">0.1154</td><td class="n">1.0000</td><td class="">[-0.0465, 0.4204]</td></tr><tr><td class="">NoDur</td><td class="">RMW</td><td class="n">+0.4969</td><td class="n">+0.3438</td><td class="n">-0.1532</td><td class="n">0.4864</td><td class="n">1.0000</td><td class="">[-0.5878, 0.2815]</td></tr><tr><td class="">NoDur</td><td class="">CMA</td><td class="n">+0.4035</td><td class="n">+0.4784</td><td class="n">+0.0749</td><td class="n">0.7419</td><td class="n">1.0000</td><td class="">[-0.3746, 0.5243]</td></tr><tr><td class="">Hlth</td><td class="">Mkt-RF</td><td class="n">+0.9414</td><td class="n">+0.7259</td><td class="n">-0.2155</td><td class="n">0.0501</td><td class="n">1.0000</td><td class="">[-0.4312, 0.0001]</td></tr><tr><td class="">Hlth</td><td class="">SMB</td><td class="n">+0.1424</td><td class="n">+0.1227</td><td class="n">-0.0197</td><td class="n">0.9047</td><td class="n">1.0000</td><td class="">[-0.3444, 0.3051]</td></tr><tr><td class="">Hlth</td><td class="">HML</td><td class="n">-0.6450</td><td class="n">-0.3774</td><td class="n">+0.2676</td><td class="n">0.0849</td><td class="n">1.0000</td><td class="">[-0.0375, 0.5727]</td></tr><tr><td class="">Hlth</td><td class="">RMW</td><td class="n">-0.5116</td><td class="n">+0.1005</td><td class="n">+0.6121</td><td class="n">0.0513</td><td class="n">1.0000</td><td class="">[-0.0036, 1.2279]</td></tr><tr><td class="">Hlth</td><td class="">CMA</td><td class="n">+0.4861</td><td class="n">+0.6520</td><td class="n">+0.1660</td><td class="n">0.4570</td><td class="n">1.0000</td><td class="">[-0.2747, 0.6067]</td></tr><tr><td class="">Enrgy</td><td class="">Mkt-RF</td><td class="n">+1.2672</td><td class="n">+1.1983</td><td class="n">-0.0688</td><td class="n">0.7807</td><td class="n">1.0000</td><td class="">[-0.5574, 0.4198]</td></tr><tr><td class="">Enrgy</td><td class="">SMB</td><td class="n">+0.3171</td><td class="n">+0.0225</td><td class="n">-0.2946</td><td class="n">0.4058</td><td class="n">1.0000</td><td class="">[-0.9942, 0.4050]</td></tr><tr><td class="">Enrgy</td><td class="">HML</td><td class="n">+0.2817</td><td class="n">+1.1564</td><td class="n">+0.8747</td><td class="n">0.0161</td><td class="n">0.4192</td><td class="">[0.1654, 1.5840]</td></tr><tr><td class="">Enrgy</td><td class="">RMW</td><td class="n">-0.5556</td><td class="n">-0.3968</td><td class="n">+0.1587</td><td class="n">0.8040</td><td class="n">1.0000</td><td class="">[-1.1060, 1.4235]</td></tr><tr><td class="">Enrgy</td><td class="">CMA</td><td class="n">+1.2487</td><td class="n">+0.3438</td><td class="n">-0.9049</td><td class="n">0.0585</td><td class="n">1.0000</td><td class="">[-1.8431, 0.0333]</td></tr><tr><td class="">Money</td><td class="">Mkt-RF</td><td class="n">+1.0198</td><td class="n">+0.9574</td><td class="n">-0.0624</td><td class="n">0.3709</td><td class="n">1.0000</td><td class="">[-0.2001, 0.0753]</td></tr><tr><td class="">Money</td><td class="">SMB</td><td class="n">+0.0181</td><td class="n">+0.0960</td><td class="n">+0.0779</td><td class="n">0.5162</td><td class="n">1.0000</td><td class="">[-0.1592, 0.3151]</td></tr><tr><td class="">Money</td><td class="">HML</td><td class="n">+0.8066</td><td class="n">+0.6888</td><td class="n">-0.1178</td><td class="n">0.3815</td><td class="n">1.0000</td><td class="">[-0.3835, 0.1479]</td></tr><tr><td class="">Money</td><td class="">RMW</td><td class="n">-0.5712</td><td class="n">-0.1284</td><td class="n">+0.4428</td><td class="n">0.0064</td><td class="n">0.1847</td><td class="">[0.1274, 0.7583]</td></tr><tr><td class="">Money</td><td class="">CMA</td><td class="n">-0.5880</td><td class="n">-0.3323</td><td class="n">+0.2557</td><td class="n">0.2111</td><td class="n">1.0000</td><td class="">[-0.1472, 0.6585]</td></tr></tbody></table><p class="tnote">Pointwise 95% HAC intervals (unadjusted). * Survives the 30-test Holm correction.</p></div></div></details>
+  <details class="app"><summary>A4. Held-out RMSE for all seven models</summary><div><div class="tbl"><table class="dt"><caption>Held-out RMSE, 2020–2024 (monthly percentage points; bold = lowest)</caption><thead><tr><th class="">Industry</th><th class="n">Static CAPM</th><th class="n">Static FF3</th><th class="n">Static FF5</th><th class="n">Ridge FF5 (L2)</th><th class="n">Rolling 60m CAPM</th><th class="n">Rolling 60m FF3</th><th class="n">Rolling 60m FF5</th></tr></thead><tbody><tr><td class="">BusEq</td><td class="n">2.423</td><td class="n"><b>1.584</b></td><td class="n">1.974</td><td class="n">2.071</td><td class="n">2.475</td><td class="n">1.638</td><td class="n">1.839</td></tr><tr><td class="">Shops</td><td class="n">2.231</td><td class="n"><b>1.948</b></td><td class="n">2.049</td><td class="n">2.049</td><td class="n">2.288</td><td class="n">2.047</td><td class="n">2.110</td></tr><tr><td class="">NoDur</td><td class="n">2.711</td><td class="n">3.001</td><td class="n">3.108</td><td class="n">3.073</td><td class="n">2.800</td><td class="n">2.539</td><td class="n"><b>2.420</b></td></tr><tr><td class="">Hlth</td><td class="n">3.126</td><td class="n">3.651</td><td class="n">3.602</td><td class="n">3.427</td><td class="n">2.952</td><td class="n">2.976</td><td class="n"><b>2.744</b></td></tr><tr><td class="">Enrgy</td><td class="n">8.718</td><td class="n"><b>6.822</b></td><td class="n">6.855</td><td class="n">6.874</td><td class="n">9.034</td><td class="n">6.927</td><td class="n">7.211</td></tr><tr><td class="">Money</td><td class="n">3.360</td><td class="n">2.080</td><td class="n">2.146</td><td class="n">2.146</td><td class="n">3.372</td><td class="n">2.104</td><td class="n"><b>2.006</b></td></tr></tbody></table></div></div></details>
+  <details class="app"><summary>A5. Exploratory 2020–21 vs 2022–24 joint tests</summary><div><div class="tbl"><table class="dt"><caption>Exploratory joint tests inside 2020–2024 (3A: 2020–21, n=24; 3B: 2022–24, n=36). Pooled n = 60.</caption><thead><tr><th class="">Industry</th><th class="n">n</th><th class="n">Slope χ²(5)</th><th class="n">Raw p</th><th class="n">Holm p</th><th class="n">All-param χ²(6)</th><th class="n">All-param Holm p</th></tr></thead><tbody><tr><td class="">BusEq</td><td class="n">60</td><td class="n">21.344</td><td class="n">0.0007</td><td class="n">0.0035</td><td class="n">26.869</td><td class="n">0.0009</td></tr><tr><td class="">Shops</td><td class="n">60</td><td class="n">13.594</td><td class="n">0.0184</td><td class="n">0.0552</td><td class="n">14.712</td><td class="n">0.0679</td></tr><tr><td class="">NoDur</td><td class="n">60</td><td class="n">18.816</td><td class="n">0.0021</td><td class="n">0.0083</td><td class="n">18.862</td><td class="n">0.0176</td></tr><tr><td class="">Hlth</td><td class="n">60</td><td class="n">3.620</td><td class="n">0.6054</td><td class="n">0.6054</td><td class="n">4.404</td><td class="n">0.6222</td></tr><tr><td class="">Enrgy</td><td class="n">60</td><td class="n">25.945</td><td class="n">0.0001</td><td class="n">0.0005</td><td class="n">26.699</td><td class="n">0.0009</td></tr><tr><td class="">Money</td><td class="n">60</td><td class="n">8.777</td><td class="n">0.1183</td><td class="n">0.2366</td><td class="n">9.108</td><td class="n">0.3352</td></tr></tbody></table></div></div></details>
+  <details class="app"><summary>A6. Residual and influence diagnostics</summary><div><div class="tbl"><table class="dt"><thead><tr><th class="">Industry</th><th class="">Regime</th><th class="n">BP p</th><th class="n">Ljung–Box p (3)</th><th class="n">Ljung–Box p (6)</th><th class="n">Cook's D > 4/n</th><th class="">Most influential month</th></tr></thead><tbody><tr><td class="">BusEq</td><td class="">Stage 2: Pre (15-19)</td><td class="n">0.8016</td><td class="n">0.2158</td><td class="n">0.5738</td><td class="n">5</td><td class="">2016-04-30</td></tr><tr><td class="">BusEq</td><td class="">Stage 3: Post (20-24)</td><td class="n">0.3818</td><td class="n">0.0956</td><td class="n">0.3169</td><td class="n">5</td><td class="">2021-01-31</td></tr><tr><td class="">Shops</td><td class="">Stage 2: Pre (15-19)</td><td class="n">0.2657</td><td class="n">0.6775</td><td class="n">0.3323</td><td class="n">5</td><td class="">2018-01-31</td></tr><tr><td class="">Shops</td><td class="">Stage 3: Post (20-24)</td><td class="n">0.0039</td><td class="n">0.6042</td><td class="n">0.7652</td><td class="n">5</td><td class="">2020-03-31</td></tr><tr><td class="">NoDur</td><td class="">Stage 2: Pre (15-19)</td><td class="n">0.3267</td><td class="n">0.4417</td><td class="n">0.5298</td><td class="n">4</td><td class="">2016-11-30</td></tr><tr><td class="">NoDur</td><td class="">Stage 3: Post (20-24)</td><td class="n">0.0143</td><td class="n">0.1033</td><td class="n">0.0632</td><td class="n">4</td><td class="">2021-01-31</td></tr><tr><td class="">Hlth</td><td class="">Stage 2: Pre (15-19)</td><td class="n">0.5089</td><td class="n">0.3372</td><td class="n">0.5953</td><td class="n">4</td><td class="">2016-04-30</td></tr><tr><td class="">Hlth</td><td class="">Stage 3: Post (20-24)</td><td class="n">0.7236</td><td class="n">0.9545</td><td class="n">0.9104</td><td class="n">5</td><td class="">2022-06-30</td></tr><tr><td class="">Enrgy</td><td class="">Stage 2: Pre (15-19)</td><td class="n">0.3108</td><td class="n">0.9756</td><td class="n">0.7736</td><td class="n">4</td><td class="">2016-11-30</td></tr><tr><td class="">Enrgy</td><td class="">Stage 3: Post (20-24)</td><td class="n">0.0543</td><td class="n">0.4409</td><td class="n">0.8013</td><td class="n">6</td><td class="">2023-11-30</td></tr><tr><td class="">Money</td><td class="">Stage 2: Pre (15-19)</td><td class="n">0.0398</td><td class="n">0.1208</td><td class="n">0.3062</td><td class="n">6</td><td class="">2016-11-30</td></tr><tr><td class="">Money</td><td class="">Stage 3: Post (20-24)</td><td class="n">0.1733</td><td class="n">0.1063</td><td class="n">0.2967</td><td class="n">3</td><td class="">2020-03-31</td></tr></tbody></table></div></div></details>
+  <details class="app"><summary>A7. Published-factor source audit (FF3 vs FF5 files)</summary><div><div class="tbl"><table class="dt"><thead><tr><th class="">Overlapping series</th><th class="n">Max absolute difference (decimal)</th><th class="n">Months differing</th></tr></thead><tbody><tr><td class="">Mkt-RF</td><td class="n">0.0004</td><td class="n">64</td></tr><tr><td class="">RF</td><td class="n">0.0000</td><td class="n">0</td></tr><tr><td class="">HML</td><td class="n">0.0000</td><td class="n">0</td></tr></tbody></table><p class="tnote">FF3-file and FF5-file market excess-return series differ in 64 of 180 months by up to 0.04 percentage points; RF and HML match. Each model keeps its own published series.</p></div></div></details>
+</section>
+
+</div>
+</article>
+</div>
+
+<footer>
+  <div class="in">
+    <div><b>Six Sectors, One Shock</b><br>Santiago Rosario · Saba Akhavansadr · Kavan Shah</div>
+    <div>Regression Analysis (16:960:563)<br>Rutgers University · Project 10</div>
+    <div>Data: Kenneth R. French Data Library (CRSP).<br>Not investment advice; results describe historical samples.</div>
+  </div>
+</footer>
+
+<div id="lb" role="dialog" aria-label="Enlarged figure"><img alt=""></div>
+
+<script src="assets/js/vendor/chart.umd.js"></script>
+<script src="assets/js/vendor/katex/katex.min.js"></script>
+<script src="assets/js/vendor/katex/auto-render.min.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
