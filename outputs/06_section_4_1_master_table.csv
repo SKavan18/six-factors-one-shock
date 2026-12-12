@@ -1,0 +1,7 @@
+Sector,Beta_S1_S2_S3,FF5_Beta_Pre_Post,FF5_HML_Pre_Post,Slopes_Chow_Holm,Static_FF3_RMSE_pp,Static_FF5_RMSE_pp,Ridge_FF5_RMSE_pp,Rolling_60m_FF5_RMSE_pp,Best_Core_OOS_Model,Best_All7_OOS_Model
+BusEq,1.18 -> 1.06 -> 1.10,1.059 -> 1.096,-0.023 -> -0.275,"Chi2=15.21 (p=0.0095, Holm=0.0379*)",1.584,1.974,2.071,1.839,Static FF3,Static FF3
+Shops,0.91 -> 0.96 -> 0.99,0.960 -> 0.991,-0.324 -> -0.237,"Chi2=3.66 (p=0.5994, Holm=0.5994)",1.948,2.049,2.049,2.11,Static FF3,Static FF3
+NoDur,0.83 -> 0.79 -> 0.66,0.786 -> 0.661,-0.169 -> +0.018,"Chi2=28.43 (p=0.0000, Holm=0.0002*)",3.001,3.108,3.073,2.42,Rolling 60m FF5,Rolling 60m FF5
+Hlth,0.75 -> 0.94 -> 0.73,0.941 -> 0.726,-0.645 -> -0.377,"Chi2=27.35 (p=0.0000, Holm=0.0002*)",3.651,3.602,3.427,2.744,Rolling 60m FF5,Rolling 60m FF5
+Enrgy,1.12 -> 1.27 -> 1.20,1.267 -> 1.198,+0.282 -> +1.156,"Chi2=7.24 (p=0.2033, Holm=0.4065)",6.822,6.855,6.874,7.211,Static FF3,Static FF3
+Money,1.03 -> 1.02 -> 0.96,1.020 -> 0.957,+0.807 -> +0.689,"Chi2=12.65 (p=0.0269, Holm=0.0807)",2.08,2.146,2.146,2.006,Rolling 60m FF5,Rolling 60m FF5
